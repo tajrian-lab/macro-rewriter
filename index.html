@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Macro Rewriter — Intercom Voice Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0f0f10;
+    --surface: #181819;
+    --surface2: #222224;
+    --border: #2e2e31;
+    --accent: #d4f57a;
+    --accent2: #7af5c8;
+    --text: #f0f0ee;
+    --muted: #888887;
+    --danger: #f5847a;
+    --radius: 14px;
+  }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.6;
+  }
+  .wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 48px 24px 80px;
+  }
+  header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 52px;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .header-left h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(28px, 4vw, 42px);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+  .header-left h1 span { color: var(--accent); }
+  .header-left p {
+    color: var(--muted);
+    font-size: 14px;
+    margin-top: 10px;
+    font-weight: 300;
+    max-width: 400px;
+    line-height: 1.6;
+  }
+  .badge {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--accent2);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border-radius: 99px;
+    white-space: nowrap;
+    align-self: flex-start;
+    margin-top: 6px;
+  }
+  .banned-bar {
+    background: linear-gradient(135deg, #1a1208 0%, #1a1212 100%);
+    border: 1px solid #3a2a1a;
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    margin-bottom: 36px;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .banned-bar-icon { font-size: 18px; margin-top: 1px; flex-shrink: 0; }
+  .banned-bar p { font-size: 13px; color: #c4a87a; line-height: 1.6; }
+  .banned-bar strong { color: var(--danger); font-weight: 500; }
+  .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .pill {
+    background: rgba(245, 132, 122, 0.1);
+    border: 1px solid rgba(245, 132, 122, 0.25);
+    color: var(--danger);
+    font-size: 12px;
+    padding: 3px 10px;
+    border-radius: 99px;
+    font-style: italic;
+  }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .panel-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .panel-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .panel-body { padding: 20px; flex: 1; display: flex; flex-direction: column; gap: 14px; }
+  textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 300;
+    line-height: 1.7;
+    padding: 14px 16px;
+    resize: vertical;
+    min-height: 160px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  textarea:focus { border-color: var(--accent); }
+  textarea::placeholder { color: #555; }
+  .output-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    min-height: 160px;
+    font-size: 14px;
+    font-weight: 300;
+    line-height: 1.7;
+    color: var(--text);
+    white-space: pre-wrap;
+    flex: 1;
+  }
+  .output-placeholder { color: #444; font-style: italic; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border-radius: 99px;
+    border: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    white-space: nowrap;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #0f0f10;
+    width: 100%;
+    justify-content: center;
+    padding: 12px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    border-radius: 10px;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: #c2e05a;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 20px rgba(212, 245, 122, 0.2);
+  }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 7px 14px;
+    font-size: 12px;
+  }
+  .btn-ghost:hover { color: var(--text); border-color: #555; background: var(--surface2); }
+  .btn-copy {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+    padding: 6px 12px;
+    border-radius: 8px;
+  }
+  .btn-copy:hover { color: var(--accent); border-color: var(--accent); }
+  .btn-copy.copied { color: var(--accent2); border-color: var(--accent2); }
+  .spinner {
+    width: 14px; height: 14px;
+    border: 2px solid rgba(15,15,16,0.3);
+    border-top-color: #0f0f10;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: none;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .templates-section { margin-top: 40px; }
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .templates-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  .template-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .template-card:hover { border-color: #444; transform: translateY(-2px); }
+  .template-card-header { padding: 14px 18px 10px; display: flex; align-items: center; justify-content: space-between; }
+  .template-tag {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.08em;
+    text-transform: uppercase; padding: 3px 9px; border-radius: 99px;
+  }
+  .tag-delay    { background: rgba(212,245,122,0.1); color: var(--accent); border: 1px solid rgba(212,245,122,0.2); }
+  .tag-apology  { background: rgba(122,245,200,0.1); color: var(--accent2); border: 1px solid rgba(122,245,200,0.2); }
+  .tag-update   { background: rgba(180,122,245,0.1); color: #c47af5; border: 1px solid rgba(180,122,245,0.2); }
+  .tag-followup { background: rgba(245,200,122,0.1); color: #f5c87a; border: 1px solid rgba(245,200,122,0.2); }
+  .tag-closing  { background: rgba(122,180,245,0.1); color: #7ab4f5; border: 1px solid rgba(122,180,245,0.2); }
+  .tag-escalate { background: rgba(245,122,122,0.1); color: var(--danger); border: 1px solid rgba(245,122,122,0.2); }
+  .template-name { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; color: var(--text); }
+  .template-body { padding: 0 18px 14px; }
+  .template-text { font-size: 13px; font-weight: 300; color: #aaa; line-height: 1.65; margin-bottom: 12px; }
+  .template-footer { display: flex; gap: 8px; align-items: center; }
+  .cursor {
+    display: inline-block; width: 2px; height: 14px;
+    background: var(--accent); margin-left: 2px;
+    animation: blink 0.8s ease infinite; vertical-align: middle;
+  }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="header-left">
+      <h1>Macro <span>Rewriter</span></h1>
+      <p>Transform robotic, copy-paste support replies into messages that actually sound human — friendly, warm, and on-brand.</p>
+    </div>
+    <div class="badge">Intercom Voice Tool</div>
+  </header>
+
+  <div class="banned-bar">
+    <div class="banned-bar-icon">🚫</div>
+    <div>
+      <p><strong>Banned phrases</strong> — these are getting flagged and rewritten automatically:</p>
+      <div class="pill-row">
+        <span class="pill">Kindly note</span>
+        <span class="pill">Sorry for the inconvenience</span>
+        <span class="pill">We understand your frustration</span>
+        <span class="pill">Kindly be informed</span>
+        <span class="pill">Please be advised</span>
+        <span class="pill">We apologize for any inconvenience</span>
+        <span class="pill">Do not hesitate to contact us</span>
+        <span class="pill">As per your request</span>
+        <span class="pill">Hope this helps</span>
+        <span class="pill">Warm regards</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">📋 Original Macro</span>
+        <button class="btn btn-ghost" onclick="clearAll()">Clear</button>
+      </div>
+      <div class="panel-body">
+        <textarea id="inputText"
+          placeholder="Paste your existing macro here...&#10;&#10;e.g. 'Kindly note that your request has been received. We apologize for any inconvenience. Our team will get back to you shortly.'"
+          oninput="checkInput()"></textarea>
+        <button class="btn btn-primary" id="rewriteBtn" onclick="rewriteMacro()" disabled>
+          <span class="spinner" id="spinner"></span>
+          <span id="btnLabel">✦ Rewrite this macro</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">✨ Rewritten Version</span>
+        <button class="btn btn-copy" id="copyBtn" onclick="copyOutput()" style="display:none">Copy</button>
+      </div>
+      <div class="panel-body">
+        <div class="output-box" id="outputBox">
+          <span class="output-placeholder">Your rewritten macro will appear here — human, warm, and ban-phrase free.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="templates-section">
+    <div class="section-title">Ready-to-use Templates</div>
+    <div class="templates-grid" id="templatesGrid"></div>
+  </div>
+</div>
+
+<script>
+const TEMPLATES = [
+  { tag:"delay",    tagClass:"tag-delay",    name:"Order / Shipping Delay",
+    old:"We apologize for any inconvenience caused. Kindly note that your order has been delayed due to unforeseen circumstances. Please be advised that our team is working hard to resolve this matter.",
+    fresh:"Hey [Name]! Just wanted to give you a heads-up — your order's running a little behind schedule. We're on it and you'll get a shipping update as soon as it's out the door. Thanks for being patient with us! 🙏" },
+  { tag:"apology",  tagClass:"tag-apology",  name:"General Apology",
+    old:"We sincerely apologize for the inconvenience you have experienced. We understand your frustration and we are doing everything we can to resolve this.",
+    fresh:"Ugh, that's totally on us — really sorry about that, [Name]. We're already looking into what went wrong and we'll make sure it doesn't happen again. Here's what we're doing right now to fix it: [details]." },
+  { tag:"update",   tagClass:"tag-update",   name:"Bug / Issue Update",
+    old:"Kindly be informed that the technical issue you reported has been escalated to our team. We will update you once a resolution has been found.",
+    fresh:"Good news — I've passed your report straight to our tech team and they're already digging into it. I'll ping you the moment we have an update. Usually takes [timeframe] — you'll be the first to know!" },
+  { tag:"followup", tagClass:"tag-followup", name:"Following Up",
+    old:"We are following up on your previous query. Kindly note that we have not received a response from you. Do not hesitate to contact us if you need further assistance.",
+    fresh:"Hey [Name], just checking in! We haven't heard back from you — totally fine if things have been busy. Did everything get sorted out on your end? Happy to jump back in if you still need a hand." },
+  { tag:"closing",  tagClass:"tag-closing",  name:"Closing a Ticket",
+    old:"As your issue has been resolved, we will be closing this ticket. Do not hesitate to contact us if you require further assistance. Hope this helps.",
+    fresh:"Looks like we're all good here, [Name]! I'll go ahead and close this one out. If anything else pops up, just reply here or start a new chat — we're always around. Take care! 👋" },
+  { tag:"escalate", tagClass:"tag-escalate", name:"Escalating to a Specialist",
+    old:"Please be advised that your case has been escalated to a specialist team. Kindly note that response times may vary. We apologize for any inconvenience.",
+    fresh:"I've flagged your case to our specialist team — they're the right people to sort this out properly. They'll reach out to you at [email/channel]. It might take a bit longer than usual, but you're in good hands!" },
+  { tag:"delay",    tagClass:"tag-delay",    name:"Refund Processing",
+    old:"Kindly note that your refund request has been received and is being processed. Please be advised that refunds may take 5–7 business days to reflect.",
+    fresh:"Your refund's in the pipeline, [Name]! It should land back in your account within 5–7 business days depending on your bank. If it hasn't shown up after that, let us know and we'll chase it down." },
+  { tag:"update",   tagClass:"tag-update",   name:"Feature Not Available",
+    old:"We understand your frustration. Kindly be informed that the feature you requested is currently not available. We will pass your feedback to our product team.",
+    fresh:"That's a great suggestion, [Name] — totally get why you'd want that! It's not something we have right now, but I've added your feedback to our product board. These things genuinely do get reviewed, so fingers crossed! 🤞" },
+];
+
+const grid = document.getElementById('templatesGrid');
+TEMPLATES.forEach((t, i) => {
+  grid.innerHTML += `
+  <div class="template-card">
+    <div class="template-card-header">
+      <span class="template-name">${t.name}</span>
+      <span class="template-tag ${t.tagClass}">${t.tag}</span>
+    </div>
+    <div class="template-body">
+      <p class="template-text">${t.fresh}</p>
+      <div class="template-footer">
+        <button class="btn btn-ghost" style="font-size:11px;padding:5px 12px" onclick="loadTemplate(${i})">← Load original to rewrite</button>
+        <button class="btn btn-copy" id="tc-${i}" onclick="copyTemplate(${i})">Copy fresh</button>
+      </div>
+    </div>
+  </div>`;
+});
+
+function loadTemplate(i) {
+  document.getElementById('inputText').value = TEMPLATES[i].old;
+  checkInput();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function copyTemplate(i) {
+  navigator.clipboard.writeText(TEMPLATES[i].fresh);
+  const btn = document.getElementById('tc-' + i);
+  btn.textContent = 'Copied!';
+  btn.classList.add('copied');
+  setTimeout(() => { btn.textContent = 'Copy fresh'; btn.classList.remove('copied'); }, 2000);
+}
+function checkInput() {
+  document.getElementById('rewriteBtn').disabled = document.getElementById('inputText').value.trim().length < 10;
+}
+function clearAll() {
+  document.getElementById('inputText').value = '';
+  document.getElementById('outputBox').innerHTML = '<span class="output-placeholder">Your rewritten macro will appear here — human, warm, and ban-phrase free.</span>';
+  document.getElementById('copyBtn').style.display = 'none';
+  checkInput();
+}
+function copyOutput() {
+  navigator.clipboard.writeText(document.getElementById('outputBox').innerText);
+  const btn = document.getElementById('copyBtn');
+  btn.textContent = 'Copied!';
+  btn.classList.add('copied');
+  setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+}
+
+async function rewriteMacro() {
+  const input = document.getElementById('inputText').value.trim();
+  if (!input) return;
+
+  const btn = document.getElementById('rewriteBtn');
+  const spinner = document.getElementById('spinner');
+  const label = document.getElementById('btnLabel');
+  const outputBox = document.getElementById('outputBox');
+  const copyBtn = document.getElementById('copyBtn');
+
+  btn.disabled = true;
+  spinner.style.display = 'block';
+  label.textContent = 'Rewriting...';
+  outputBox.innerHTML = '<span class="cursor"></span>';
+  copyBtn.style.display = 'none';
+
+  try {
+    const response = await fetch('/api/rewrite', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: input }),
+    });
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let fullText = '';
+    outputBox.innerHTML = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const chunk = decoder.decode(value);
+      const lines = chunk.split('\n');
+      for (const line of lines) {
+        if (line.startsWith('data: ')) {
+          const data = line.slice(6);
+          if (data === '[DONE]') continue;
+          try {
+            const parsed = JSON.parse(data);
+            if (parsed.type === 'content_block_delta' && parsed.delta?.text) {
+              fullText += parsed.delta.text;
+              outputBox.innerHTML = escapeHtml(fullText) + '<span class="cursor"></span>';
+            }
+          } catch (e) {}
+        }
+      }
+    }
+    outputBox.innerHTML = escapeHtml(fullText);
+    copyBtn.style.display = 'inline-flex';
+  } catch (err) {
+    outputBox.innerHTML = '<span style="color:var(--danger)">Something went wrong. Please try again.</span>';
+  } finally {
+    btn.disabled = false;
+    spinner.style.display = 'none';
+    label.textContent = '✦ Rewrite this macro';
+    checkInput();
+  }
+}
+
+function escapeHtml(t) {
+  return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+}
+</script>
+</body>
+</html>
